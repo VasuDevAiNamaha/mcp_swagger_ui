@@ -130,13 +130,14 @@ async def collect_tools(mcp: Any) -> List[MCPItem]:
     for idx, tool in enumerate(raw_tools):
         name = _extract_name(tool, f"tool_{idx}")
         sdk_tool = _sdk_obj(tool, ("to_mcp_tool",))
+        tool_obj = sdk_tool if sdk_tool is not None else tool
         items.append(
             MCPItem(
                 name=name,
-                description=_extract_description(tool),
+                description=_extract_description(tool_obj),
                 category="tool",
                 input_schema=_extract_schema(
-                    sdk_tool if sdk_tool is not None else tool,
+                    tool_obj,
                     (
                         "inputSchema",
                         "input_schema",
@@ -146,11 +147,11 @@ async def collect_tools(mcp: Any) -> List[MCPItem]:
                     ),
                 ),
                 output_schema=_extract_schema(
-                    sdk_tool if sdk_tool is not None else tool,
+                    tool_obj,
                     ("outputSchema", "output_schema", "returns_schema", "result_schema"),
                 ),
                 metadata=_extract_extra_metadata(
-                    sdk_tool if sdk_tool is not None else tool,
+                    tool_obj,
                     skip={
                         "name",
                         "description",
