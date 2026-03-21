@@ -12,3 +12,17 @@ All notable changes to this project are documented in this file.
 - Optional docs auth dependency support.
 - Demo app under `examples/run_demo.py`.
 - Basic project metadata and packaging config.
+
+## [0.1.1] - 2026-03-21
+
+### Changed
+- Improved generated MCP docs to show tool and prompt arguments directly in Swagger parameter lists.
+- Clarified required versus optional arguments in generated operation descriptions.
+- Simplified generated item paths to use item names while preserving category grouping with tags.
+- Resolved tool descriptions from the normalized FastMCP tool objects more consistently.
+
+### Added
+- Added a `pytest` test suite covering server helpers, schema generation, introspection helpers, and the HTML builder.
+- Added coverage enforcement with a minimum threshold of 90%.
+- Added `TESTING.md` with local test and coverage commands.
+- Updated `README.md` to reflect the current docs-only behavior and testing workflow.
