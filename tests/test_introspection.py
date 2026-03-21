@@ -11,6 +11,8 @@ from mcp_swagger_ui.introspection import (
     _extract_schema,
     _iter_registry,
     _prompt_args_as_schema,
+    _resource_input_schema,
+    _resource_template_uri,
     _safe_getattr,
     _sdk_obj,
     _to_dict_maybe,
@@ -193,6 +195,23 @@ def test_prompt_args_schema_handles_required_optional_and_missing_arguments() ->
     assert _prompt_args_as_schema(object()) == {}
 
 
+def test_resource_schema_extracts_template_variables() -> None:
+    sdk_resource = FakeResourceSDK()
+
+    assert _resource_template_uri(sdk_resource) == "users://profile/{id}"
+    assert _resource_input_schema(sdk_resource) == {
+        "type": "object",
+        "properties": {
+            "uri": {"type": "string"},
+            "id": {
+                "type": "string",
+                "description": "Value for resource template variable `id`.",
+            },
+        },
+        "required": ["id"],
+    }
+
+
 def test_collectors_cover_fallback_registries() -> None:
     mcp = FallbackMCP()
 
@@ -215,7 +234,17 @@ def test_collectors_cover_fallback_registries() -> None:
     assert len(resources) == 1
     assert resources[0].name == "profile_resource"
     assert resources[0].description == "Profile resource"
-    assert resources[0].input_schema == {"type": "object", "properties": {"uri": {"type": "string"}}}
+    assert resources[0].input_schema == {
+        "type": "object",
+        "properties": {
+            "uri": {"type": "string"},
+            "id": {
+                "type": "string",
+                "description": "Value for resource template variable `id`.",
+            },
+        },
+        "required": ["id"],
+    }
     assert resources[0].metadata["kind"] == "template"
 
     assert set(all_items.keys()) == {"tools", "prompts", "resources"}
