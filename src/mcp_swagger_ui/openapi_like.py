@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any, Dict, List
 
 from .introspection import MCPItem, collect_all
@@ -144,15 +145,30 @@ def _responses(item: MCPItem) -> Dict[str, Any]:
     return {"200": response_payload}
 
 
+def _build_route_names(registries: Dict[str, List[MCPItem]]) -> Dict[tuple[str, str], str]:
+    name_counts = Counter(item.name for items in registries.values() for item in items)
+    routes: Dict[tuple[str, str], str] = {}
+
+    for kind in ("tools", "prompts", "resources"):
+        for item in registries[kind]:
+            if name_counts[item.name] == 1:
+                routes[(kind, item.name)] = f"/{item.name}"
+            else:
+                routes[(kind, item.name)] = f"/{kind}/{item.name}"
+
+    return routes
+
+
 async def generate_openapi_like(
     mcp: Any, title: str = "MCP API Docs", version: str = "1.0.0"
 ) -> Dict[str, Any]:
     registries = await collect_all(mcp)
+    routes = _build_route_names(registries)
     paths: Dict[str, Any] = {}
 
     for kind in ("tools", "prompts", "resources"):
         for item in registries[kind]:
-            route = f"/{item.name}"
+            route = routes[(kind, item.name)]
             properties = _schema_properties(item.input_schema or {})
             required = _schema_required(item.input_schema or {})
 

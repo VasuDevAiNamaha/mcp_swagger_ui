@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -117,6 +118,31 @@ def _extract_extra_metadata(item: Any, skip: Optional[set[str]] = None) -> Dict[
             if isinstance(value, (str, int, float, bool)) or value is None:
                 out[key] = value
     return out
+
+
+def _resource_template_uri(resource_obj: Any) -> str:
+    for field_name in ("uriTemplate", "uri_template", "uri", "name"):
+        value = _safe_getattr(resource_obj, field_name)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def _resource_input_schema(resource_obj: Any) -> Dict[str, Any]:
+    uri_template = _resource_template_uri(resource_obj)
+    placeholders = re.findall(r"\{([^{}]+)\}", uri_template)
+
+    properties: Dict[str, Any] = {"uri": {"type": "string"}}
+    for placeholder in placeholders:
+        properties[placeholder] = {
+            "type": "string",
+            "description": f"Value for resource template variable `{placeholder}`.",
+        }
+
+    schema: Dict[str, Any] = {"type": "object", "properties": properties}
+    if placeholders:
+        schema["required"] = placeholders
+    return schema
 
 
 async def collect_tools(mcp: Any) -> List[MCPItem]:
@@ -239,8 +265,9 @@ async def collect_resources(mcp: Any) -> List[MCPItem]:
                 name=name,
                 description=_extract_description(sdk_resource if sdk_resource is not None else resource),
                 category="resource",
-                # Resources are primarily read by URI; expose URI parameter shape for docs.
-                input_schema={"type": "object", "properties": {"uri": {"type": "string"}}},
+                input_schema=_resource_input_schema(
+                    sdk_resource if sdk_resource is not None else resource
+                ),
                 output_schema={},
                 metadata=_extract_extra_metadata(
                     sdk_resource if sdk_resource is not None else resource,
