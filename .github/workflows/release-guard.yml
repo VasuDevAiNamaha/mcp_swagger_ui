@@ -1,0 +1,59 @@
+name: Release Guard
+
+on:
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  validate-release-pr:
+    if: startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'release-')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ensure release PR author is allowed
+        run: |
+          if [ "${{ github.actor }}" != "VasuDevAiNamaha" ]; then
+            echo "Only VasuDevAiNamaha can open release branches."
+            exit 1
+          fi
+
+      - name: Ensure release files changed
+        run: |
+          git fetch origin "${{ github.base_ref }}" "${{ github.head_ref }}"
+          CHANGED_FILES="$(git diff --name-only "origin/${{ github.base_ref }}"..."origin/${{ github.head_ref }}")"
+          echo "$CHANGED_FILES"
+
+          echo "$CHANGED_FILES" | grep -qx "pyproject.toml" || {
+            echo "Release PR must update pyproject.toml"
+            exit 1
+          }
+
+          echo "$CHANGED_FILES" | grep -qx "CHANGELOG.md" || {
+            echo "Release PR must update CHANGELOG.md"
+            exit 1
+          }
+
+      - name: Ensure branch version matches changelog entry
+        shell: python
+        run: |
+          import pathlib
+          import re
+
+          pyproject = pathlib.Path("pyproject.toml").read_text(encoding="utf-8")
+          changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+
+          version_match = re.search(r'^version = "([^"]+)"$', pyproject, re.MULTILINE)
+          if not version_match:
+              raise SystemExit("Could not find version in pyproject.toml")
+
+          version = version_match.group(1)
+          if f"## [{version}]" not in changelog:
+              raise SystemExit(
+                  f"CHANGELOG.md does not contain a release section for version {version}"
+              )

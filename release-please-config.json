@@ -1,9 +1,0 @@
-{
-  "packages": {
-    ".": {
-      "release-type": "python",
-      "package-name": "mcp-swagger-ui",
-      "changelog-path": "CHANGELOG.md"
-    }
-  }
-}

@@ -82,14 +82,12 @@ This project includes a `pytest` suite with coverage enforcement.
 This repository follows an automated open-source release flow:
 
 - pull requests run CI
-- merges to `master` are evaluated by Release Please
-- Release Please opens or updates a release PR with version and changelog changes
-- merging the release PR creates the git tag and GitHub Release
-- publishing to PyPI happens from the published GitHub Release workflow
+- release preparation happens in a maintainer-controlled release branch
+- release PRs must include version and changelog updates
+- publishing to PyPI happens only from a pushed `v*` tag that matches the package version on `master`
 
 Contributor guidance:
 
-- prefer Conventional Commit style PR titles or commit messages such as `feat:`, `fix:`, `docs:`, `test:`, or `chore:`
 - keep user-facing changes documented in the PR and in docs when needed
 - do not manually edit versions for normal feature PRs unless the work is explicitly release preparation
 
