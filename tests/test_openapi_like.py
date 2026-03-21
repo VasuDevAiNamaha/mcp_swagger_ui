@@ -157,6 +157,7 @@ def test_generate_openapi_like_documents_tools_prompts_and_resources() -> None:
         "tools": ["search_users"],
         "prompts": ["summarize_text"],
         "resources": ["user_profile"],
+        "rpc_path": None,
     }
 
     tool_operation = document["paths"]["/search_users"]["get"]
@@ -209,3 +210,27 @@ def test_generate_openapi_like_namespaces_only_colliding_routes() -> None:
     assert routes[("prompts", "shared")] == "/prompts/shared"
     assert routes[("tools", "tool_only")] == "/tool_only"
     assert routes[("resources", "resource_only")] == "/resource_only"
+
+
+def test_generate_openapi_like_enables_tool_execution_when_rpc_path_is_configured() -> None:
+    document = asyncio.run(
+        generate_openapi_like(
+            build_test_mcp(),
+            title="Docs",
+            version="1.2.3",
+            mcp_rpc_path="/mcp",
+        )
+    )
+
+    tool_operation = document["paths"]["/search_users"]["post"]
+    prompt_operation = document["paths"]["/summarize_text"]["get"]
+
+    assert document["x-mcp"]["rpc_path"] == "/mcp"
+    assert tool_operation["x-mcp-name"] == "search_users"
+    assert "requestBody" in tool_operation
+    assert tool_operation["requestBody"]["content"]["application/json"]["example"] == {
+        "query": "string",
+        "limit": 10,
+    }
+    assert prompt_operation["tags"] == ["prompts"]
+    assert "post" not in document["paths"]["/summarize_text"]

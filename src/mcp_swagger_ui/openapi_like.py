@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from .introspection import MCPItem, collect_all
 
@@ -145,6 +145,49 @@ def _responses(item: MCPItem) -> Dict[str, Any]:
     return {"200": response_payload}
 
 
+def _tool_execution_responses(item: MCPItem) -> Dict[str, Any]:
+    result_schema = item.output_schema or {"type": "object"}
+    return {
+        "200": {
+            "description": "MCP JSON-RPC response",
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "jsonrpc": {"type": "string", "example": "2.0"},
+                            "id": {"type": "string", "example": "swagger-ui"},
+                            "result": {
+                                "type": "object",
+                                "properties": {
+                                    "content": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {"type": "string", "example": "text"},
+                                                "text": result_schema,
+                                            },
+                                        },
+                                    },
+                                    "isError": {"type": "boolean", "example": False},
+                                },
+                            },
+                            "error": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {"type": "integer"},
+                                    "message": {"type": "string"},
+                                },
+                            },
+                        },
+                    }
+                }
+            },
+        }
+    }
+
+
 def _build_route_names(registries: Dict[str, List[MCPItem]]) -> Dict[tuple[str, str], str]:
     name_counts = Counter(item.name for items in registries.values() for item in items)
     routes: Dict[tuple[str, str], str] = {}
@@ -160,7 +203,10 @@ def _build_route_names(registries: Dict[str, List[MCPItem]]) -> Dict[tuple[str, 
 
 
 async def generate_openapi_like(
-    mcp: Any, title: str = "MCP API Docs", version: str = "1.0.0"
+    mcp: Any,
+    title: str = "MCP API Docs",
+    version: str = "1.0.0",
+    mcp_rpc_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     registries = await collect_all(mcp)
     routes = _build_route_names(registries)
@@ -171,6 +217,8 @@ async def generate_openapi_like(
             route = routes[(kind, item.name)]
             properties = _schema_properties(item.input_schema or {})
             required = _schema_required(item.input_schema or {})
+            execute_tools = kind == "tools" and bool(mcp_rpc_path)
+            method = "post" if execute_tools else "get"
 
             operation: Dict[str, Any] = {
                 "summary": _operation_summary(kind, item),
@@ -178,12 +226,23 @@ async def generate_openapi_like(
                 "operationId": f"{kind}_{item.name}".replace("-", "_").replace("/", "_"),
                 "tags": [kind],
                 "x-mcp-kind": item.category,
+                "x-mcp-name": item.name,
                 "x-mcp-metadata": item.metadata,
                 "x-mcp-argument-requirements": _field_requirements(properties, required),
-                "responses": _responses(item),
+                "responses": _tool_execution_responses(item) if execute_tools else _responses(item),
             }
 
-            if properties:
+            if execute_tools:
+                operation["requestBody"] = {
+                    "required": bool(required),
+                    "content": {
+                        "application/json": {
+                            "schema": item.input_schema or {"type": "object"},
+                            "example": _example_object_from_schema(item.input_schema or {"type": "object"}),
+                        }
+                    },
+                }
+            elif properties:
                 operation["parameters"] = [
                     {
                         "name": name,
@@ -200,7 +259,7 @@ async def generate_openapi_like(
                     for name, schema in properties.items()
                 ]
 
-            paths[route] = {"get": operation}
+            paths[route] = {method: operation}
 
     return {
         "openapi": "3.1.0",
@@ -214,5 +273,6 @@ async def generate_openapi_like(
             "tools": [item.name for item in registries["tools"]],
             "prompts": [item.name for item in registries["prompts"]],
             "resources": [item.name for item in registries["resources"]],
+            "rpc_path": mcp_rpc_path,
         },
     }
