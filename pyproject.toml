@@ -23,9 +23,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-org/mcp-swagger-ui"
-Repository = "https://github.com/your-org/mcp-swagger-ui"
-Issues = "https://github.com/your-org/mcp-swagger-ui/issues"
+Homepage = "https://github.com/VasuDevAiNamaha/mcp_swagger_ui"
+Repository = "https://github.com/VasuDevAiNamaha/mcp_swagger_ui"
+Issues = "https://github.com/VasuDevAiNamaha/mcp_swagger_ui/issues"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

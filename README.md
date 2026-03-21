@@ -77,6 +77,27 @@ This project includes a `pytest` suite with coverage enforcement.
 - configured in: [pyproject.toml](./pyproject.toml)
 - command guide: [TESTING.md](./TESTING.md)
 
+## Release Process
+
+This repository follows an automated open-source release flow:
+
+- pull requests run CI
+- merges to `master` are evaluated by Release Please
+- Release Please opens or updates a release PR with version and changelog changes
+- merging the release PR creates the git tag and GitHub Release
+- publishing to PyPI happens from the published GitHub Release workflow
+
+Contributor guidance:
+
+- prefer Conventional Commit style PR titles or commit messages such as `feat:`, `fix:`, `docs:`, `test:`, or `chore:`
+- keep user-facing changes documented in the PR and in docs when needed
+- do not manually edit versions for normal feature PRs unless the work is explicitly release preparation
+
+Maintainer guides:
+
+- release process details: [RELEASING.md](./RELEASING.md)
+- test and local commands: [TESTING.md](./TESTING.md)
+
 ## API
 
 - `mount_mcp_docs(app, mcp, mount_path="/mcp-docs", title="MCP Docs", version="1.0.0", auth_dependency=None) -> None`
@@ -100,9 +121,9 @@ This project includes a `pytest` suite with coverage enforcement.
 
 ## Publishing
 
-```bash
-python -m pip install --upgrade build twine
-python -m build
-python -m twine check dist/*
-python -m twine upload dist/*
-```
+Publishing is automated from GitHub Releases via GitHub Actions.
+
+Initial repository setup still requires:
+
+- configuring PyPI Trusted Publishing for this repository
+- optionally protecting the `pypi` GitHub environment
