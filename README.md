@@ -13,6 +13,7 @@ Given an `mcp.server.fastmcp.FastMCP` instance, this package:
 - serves the same Swagger UI style as FastAPI `/docs`
 - shows tool and prompt arguments directly in Swagger parameter lists
 - highlights required vs optional arguments in generated docs
+- can execute tools through an existing mounted MCP JSON-RPC endpoint
 - supports optional auth for docs endpoints
 
 ## Installation
@@ -38,9 +39,15 @@ from mcp.server.fastmcp import FastMCP
 from mcp_swagger_ui import mount_mcp_docs
 
 # your FastMCP instance
-mcp = FastMCP("My MCP Server")
+mcp = FastMCP(
+    "My MCP Server",
+    stateless_http=True,
+    json_response=True,
+    streamable_http_path="/",
+)
 
 app = FastAPI()
+app.mount("/mcp", mcp.streamable_http_app())
 
 def docs_auth(x_api_key: str | None = Header(default=None)) -> None:
     if x_api_key != "secret-docs-key":
@@ -51,6 +58,7 @@ mount_mcp_docs(
     mcp,
     mount_path="/mcp-docs",
     title="My MCP Server Docs",
+    mcp_rpc_path="/mcp",  # optional: enables tool execution from Swagger UI
     auth_dependency=docs_auth,  # optional
 )
 ```
@@ -70,6 +78,23 @@ The generated docs are discoverability-focused and currently document:
 - response schema summaries when available
 
 Tools, prompts, and resources are grouped by Swagger tags, while the displayed paths use only the item names such as `/search_users` or `/summarize_text`.
+
+## Tool Execution
+
+If you pass `mcp_rpc_path`, tool operations in the Swagger UI can execute against an existing mounted MCP endpoint.
+
+Recommended FastMCP settings for this mode:
+
+- `stateless_http=True`
+- `json_response=True`
+- a mounted `streamable_http_app()` path such as `/mcp`
+- parent app lifespan should run `mcp.session_manager.run()` when embedding the MCP HTTP app
+
+Current scope:
+
+- tool execution is supported
+- prompt and resource entries remain documentation-only
+- transport is delegated to the mounted FastMCP HTTP app
 
 ## Testing
 
@@ -101,7 +126,8 @@ Maintainer guides:
 ## API
 
 - `mount_mcp_docs(app, mcp, mount_path="/mcp-docs", title="MCP Docs", version="1.0.0", auth_dependency=None) -> None`
-- `create_docs_router(mcp, title="MCP Docs", version="1.0.0", openapi_path="/openapi.json", auth_dependency=None) -> APIRouter`
+- `mount_mcp_docs(app, mcp, mount_path="/mcp-docs", title="MCP Docs", version="1.0.0", mcp_rpc_path=None, auth_dependency=None) -> None`
+- `create_docs_router(mcp, title="MCP Docs", version="1.0.0", openapi_path="/openapi.json", mcp_rpc_path=None, auth_dependency=None) -> APIRouter`
 
 ## Compatibility
 
@@ -111,7 +137,7 @@ Maintainer guides:
   - Uses converter helpers (`to_mcp_tool()`, `to_mcp_prompt()`, `to_mcp_resource()`) when available
 - A generic fallback introspection path is still present for compatibility with FastMCP-adjacent objects.
 - The generated schema is OpenAPI-like and focused on discoverability/documentation.
-- Tool execution against an already-mounted MCP JSON-RPC endpoint is not implemented in this package yet.
+- Tool execution can target an already-mounted MCP JSON-RPC endpoint when `mcp_rpc_path` is configured.
 
 ## Important
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from typing import Dict
 
 from fastapi import FastAPI, Header, HTTPException
@@ -9,7 +10,12 @@ import uvicorn
 from mcp_swagger_ui import mount_mcp_docs
 
 def build_demo_mcp() -> FastMCP:
-    mcp = FastMCP("Demo MCP Server")
+    mcp = FastMCP(
+        "Demo MCP Server",
+        stateless_http=True,
+        json_response=True,
+        streamable_http_path="/",
+    )
 
     @mcp.tool()
     def search_users(query: str, limit: int = 10) -> dict:
@@ -36,13 +42,21 @@ def build_demo_mcp() -> FastMCP:
 
 def docs_auth(x_api_key: str | None = Header(default=None)) -> None:
     # Optional docs protection for testing "behind auth" behavior.
-    if x_api_key == "secret-docs-key":
+    if x_api_key != "secret-docs-key":
         raise HTTPException(status_code=401, detail="Unauthorized docs access")
 
 
 def build_app() -> FastAPI:
-    app = FastAPI(title="MCP Swagger UI Demo")
     mcp = build_demo_mcp()
+    mcp_http_app = mcp.streamable_http_app()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        async with mcp.session_manager.run():
+            yield
+
+    app = FastAPI(title="MCP Swagger UI Demo", lifespan=lifespan)
+    app.mount("/mcp", mcp_http_app)
 
     mount_mcp_docs(
         app,
@@ -50,6 +64,7 @@ def build_app() -> FastAPI:
         mount_path="/mcp-docs",
         title="Demo MCP Docs",
         version="0.1.0",
+        mcp_rpc_path="/mcp",
         auth_dependency=docs_auth,
     )
 
