@@ -17,6 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+  "pytest>=9.0.0",
+  "pytest-cov>=7.0.0",
   "uvicorn>=0.29.0",
 ]
 
@@ -34,3 +36,16 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers --cov=mcp_swagger_ui --cov-report=term-missing --cov-fail-under=90"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["mcp_swagger_ui"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 90

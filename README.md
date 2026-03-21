@@ -9,6 +9,8 @@ Given an `mcp.server.fastmcp.FastMCP` instance, this package:
 - inspects registered tools, prompts, resources, and resource templates
 - generates an OpenAPI-like JSON document
 - serves the same Swagger UI style as FastAPI `/docs`
+- shows tool and prompt arguments directly in Swagger parameter lists
+- highlights required vs optional arguments in generated docs
 - supports optional auth for docs endpoints
 
 ## Installation
@@ -23,7 +25,7 @@ For local development:
 cd mcp_swagger_ui
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e .
+pip install -e ".[dev]"
 ```
 
 ## Quickstart
@@ -56,6 +58,25 @@ Then open:
 - `http://localhost:8000/mcp-docs`
 - `http://localhost:8000/mcp-docs/openapi.json`
 
+## What The Docs Show
+
+The generated docs are discoverability-focused and currently document:
+
+- tool descriptions
+- prompt descriptions
+- argument names, types, defaults, and required status
+- response schema summaries when available
+
+Tools, prompts, and resources are grouped by Swagger tags, while the displayed paths use only the item names such as `/search_users` or `/summarize_text`.
+
+## Testing
+
+This project includes a `pytest` suite with coverage enforcement.
+
+- minimum coverage: `90%`
+- configured in: [pyproject.toml](./pyproject.toml)
+- command guide: [TESTING.md](./TESTING.md)
+
 ## API
 
 - `mount_mcp_docs(app, mcp, mount_path="/mcp-docs", title="MCP Docs", version="1.0.0", auth_dependency=None) -> None`
@@ -68,7 +89,8 @@ Then open:
   - Handles async and sync method returns
   - Uses converter helpers (`to_mcp_tool()`, `to_mcp_prompt()`, `to_mcp_resource()`) when available
 - A generic fallback introspection path is still present for compatibility with FastMCP-adjacent objects.
-- The generated schema is OpenAPI-like (not a strict operation execution contract), focused on discoverability/documentation.
+- The generated schema is OpenAPI-like and focused on discoverability/documentation.
+- Tool execution against an already-mounted MCP JSON-RPC endpoint is not implemented in this package yet.
 
 ## Important
 
