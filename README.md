@@ -1,5 +1,7 @@
 # mcp-swagger-ui
 
+[![Upload Python Package](https://github.com/VasuDevAiNamaha/mcp_swagger_ui/actions/workflows/python-publish.yml/badge.svg)](https://github.com/VasuDevAiNamaha/mcp_swagger_ui/actions/workflows/python-publish.yml)
+
 Swagger UI style documentation for MCP `FastMCP` servers.
 
 ## Features

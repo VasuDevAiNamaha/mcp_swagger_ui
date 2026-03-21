@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.1.3] - 2026-03-22
+
+### Changed
+- Fixed generated docs route collisions by namespacing only overlapping MCP item names.
+- Documented resource template variables such as `{id}` in generated resource parameters.
+- Removed the stale custom HTML docs renderer so the package ships a single supported docs UI path.
+
+### Added
+- Added test coverage for overlapping MCP item names in generated routes.
+- Added test coverage for templated MCP resource schema generation.
+
 ## [0.1.0] - 2026-03-21
 
 ### Added
